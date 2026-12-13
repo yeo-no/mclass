@@ -11,14 +11,15 @@ pipeline {
         DOCKER_IMAGE        = "demo-app"                                // 도커 이미지 이름
         CONTAINER_NAME      = "springboot-container"                    // 도커 컨테이너 이름
         JAR_FILE_NAME       = "app.jar"                                 // 복사할 JAR 파일 이름
+        // -> Dockerfile의 app.jar (복사 대상)과 같아야함
         PORT                = "8081"                                    // 컨테이너와 연결할 포트
         
         // jenkins-server -> spring-server SSH 접속을 위한 정보
         REMOTE_USER         = "ec2-user"                                // 원격(spring) 서버 사용자
         REMOTE_HOST         = "16.59.15.21"                             // 원격(spring 서버) (Elastic or Private)Ip
 
-        REMOTE_DIR          = "/home/ec2-user/deply"                    // 원격 서버 배포 경로
-        //SSH_CREDENTAILS_ID  = "2cf5eaed-2704-4507-acc4-e2062224e0a0"    // Jenkins에 등록한 Credentials Id
+        REMOTE_DIR          = "/home/ec2-user/deploy"                    // 원격 서버 배포 경로
+        //SSH_CREDENTIALS_ID  = "2cf5eaed-2704-4507-acc4-e2062224e0a0"    // Jenkins에 등록한 Credentials Id
     }
 
     stages{
@@ -26,6 +27,20 @@ pipeline {
             steps {
                 // Jenkins가 연결된 Git 저장소에서 최신 코드 Check out
                 checkout scm            
+            }
+        }
+
+        stage('Maven Build') {
+            steps{
+                // 테스트는 건너뛰고 Maven build
+                sh 'mvn clean package -DskipTests'
+            }
+        }
+
+        stage('Prepare Jar') {
+            steps{
+                // 빌드 결과물을 app.jar라는 고정 이름으로 복사
+                sh 'cp target/demo-0.0.1-SNAPSHOT.jar ${JAR_FILE_NAME}'
             }
         }
     }
