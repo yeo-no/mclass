@@ -41,6 +41,10 @@ pipeline {
             steps{
                 // 빌드 결과물을 app.jar라는 고정 이름으로 복사
                 sh 'cp target/demo-0.0.1-SNAPSHOT.jar ${JAR_FILE_NAME}'
+                // pwd
+                // /var/lib/jenkins/workspace/Deploy-Pipeline
+                // ls
+                // Dockerfile  Jenkinsfile  app.jar  mvnw  mvnw.cmd  pom.xml  src  target
             }
         }
     }
