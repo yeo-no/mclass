@@ -18,15 +18,15 @@ pipeline {
         REMOTE_USER         = "ec2-user"                                // 원격(spring) 서버 사용자
         REMOTE_HOST         = "16.59.15.21"                             // 원격(spring 서버) (Elastic or Private)Ip
 
-        REMOTE_DIR          = "/home/ec2-user/deploy"                    // 원격 서버 배포 경로
-        //SSH_CREDENTIALS_ID  = "2cf5eaed-2704-4507-acc4-e2062224e0a0"    // Jenkins에 등록한 Credentials Id
+        REMOTE_DIR          = "/home/ec2-user/deploy"                   // 원격 서버 배포 경로
+        SSH_CREDENTIALS_ID  = "2cf5eaed-2704-4507-acc4-e2062224e0a0"    // Jenkins에 등록한 Credentials Id
     }
 
     stages{
         stage('Git Checkout') {
             steps {
                 // Jenkins가 연결된 Git 저장소에서 최신 코드 Check out
-                checkout scm            
+                checkout scm
             }
         }
 
@@ -47,5 +47,17 @@ pipeline {
                 // Dockerfile  Jenkinsfile  app.jar  mvnw  mvnw.cmd  pom.xml  src  target
             }
         }
+
+        stage('Copy to Remote Server') {
+            steps{
+                // SSH 키를 메모리에 올린 상태로 원격 명령 실행
+                sshagent (credentials: [env.SSH_CREDENTIALS_ID]) {
+                    // 배포 디렉토리 생성 (없으면)
+                    sh "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ${REMOTE_USER}@${REMOTE_HOST} \"mkdir -p ${REMOTE_DIR}\""
+                    // JAR과 Dockerfile을 원격 서버로 복사
+                    sh "scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ${JAR_FILE_NAME} Dockerfile ${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DIR}/"
+                }
+            }
+        }        
     }
 }
