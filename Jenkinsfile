@@ -20,6 +20,8 @@ pipeline {
 
         REMOTE_DIR          = "/home/ec2-user/deploy"                   // 원격 서버 배포 경로
         SSH_CREDENTIALS_ID  = "2cf5eaed-2704-4507-acc4-e2062224e0a0"    // Jenkins에 등록한 Credentials Id
+
+        SECRET_FILE_ID      = "9e65dc0a-34b1-453b-89e6-e8b64d5f2fed"    // application-prod.properties를 jenkins에 credential등록한  id
     }
 
     stages{
@@ -46,6 +48,26 @@ pipeline {
                 // ls
                 // Dockerfile  Jenkinsfile  app.jar  mvnw  mvnw.cmd  pom.xml  src  target
             }
+        }
+
+        stage('Inject Spring Config (Secret File)') {
+            steps {
+
+                withCredentials([
+                    file(
+                        credentialsId: env.SECRET_FILE_ID,
+                        variable: 'SPRING_CONFIG_FILE'
+                    )
+                ]) {
+
+                    sh """
+                        echo "[INFO] Using secret file: \$SPRING_CONFIG_FILE"
+                        install -m 600 \$SPRING_CONFIG_FILE ./application-prod.properties
+                    """
+                }
+
+            }
+
         }
 
         stage('Copy to Remote Server') {
